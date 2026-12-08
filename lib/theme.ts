@@ -3,8 +3,11 @@
 // pages and the FAMITENLY panel. The rules are scoped to html[data-theme] and use
 // each school's own colour variables (portal variables and panel_theme).
 export const THEME = "spotlight";
-export const THEME_CSS = "/theme/spotlight.css";
-export const THEME_JS = "/theme/kit.js";
+// Bump THEME_V whenever spotlight.css or kit.js changes, so browsers (Safari above all)
+// fetch the new file instead of reusing the one they kept.
+const THEME_V = "20261208";
+export const THEME_CSS = `/theme/spotlight.css?v=${THEME_V}`;
+export const THEME_JS = `/theme/kit.js?v=${THEME_V}`;
 
 // For the pages written as a full HTML document (inner pages, Volunteer, Staff favorites, Wishlists).
 export function withTheme(html: string) {

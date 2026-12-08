@@ -95,6 +95,7 @@ html[data-theme="spotlight"]{
     & .btn{border-radius:999px;font:600 15px/20px var(--hs-body);transition:background .2s,box-shadow .2s}
     & .btn--gold,& .btn-facts{background:var(--gold);color:var(--hs-ink);border-color:var(--gold);box-shadow:0 8px 20px -10px color-mix(in srgb,var(--gold) 90%,#000)}
     & .btn--gold .icon,& .btn-facts .icon{color:var(--hs-ink)}
+    & a.btn--primary,& a.btn--primary:hover,& a.btn--primary .icon{color:#fff}
     & .btn--outline,& .btn-family,& .site-header .btn-family{background:#fff;color:var(--hs-ink);border:1px solid var(--hs-line)}
     & .site-header .btn-family .icon{color:var(--hs-ink)}
     & .menu-btn{background:var(--hs-ink);color:#fff;border:0;border-radius:999px}
