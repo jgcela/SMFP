@@ -90,6 +90,8 @@ export async function proxy(req: NextRequest) {
   else headers.delete("x-portal-area");
 
   if (path.startsWith("/platform") || path.startsWith("/_next/") || path === "/api/health" || path === "/api/app/v1/version" || SITE.has(path)) return pass();
+  // The web version of the phone app (public/app): not a school's page.
+  if (path === "/app" || path.startsWith("/app/")) return pass();
   if (path === "/suspended") return notFound();
 
   const m = /^\/s\/([^/]+)(\/.*)?$/.exec(path);
