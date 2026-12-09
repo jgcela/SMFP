@@ -7,6 +7,9 @@ import { headers } from "next/headers";
 import { auth } from "./auth";
 import { db } from "./db";
 import { familyOfUser, STATUS_MESSAGE, type Family } from "./family";
+import publicFiles from "./public-files.json";
+
+const BUNDLED = new Set<string>(publicFiles as string[]);
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
@@ -65,4 +68,47 @@ export async function requireAppFamily(): Promise<{ family: Family; response?: n
   if (family.status !== "approved") return { response: appError("status", STATUS_MESSAGE[family.status], 403, { status: family.status }) };
   await keepAppSessionAlive(s.session);
   return { family };
+}
+
+/** The active school year of the family's school (every list the app shows belongs to it). */
+export async function activeYear(schoolId: number) {
+  const [y] = await db()<{ id: number; timezone: string; modules: string[] }[]>`
+    select y.id, s.timezone, y.modules from schools s join school_years y on y.school_id = s.id and y.status = 'active'
+    where s.id = ${schoolId}`;
+  return y ?? null;
+}
+
+export const moduleOff = () => appJson({ error: { code: "module-off", message: "The school does not use this section." } }, 404);
+export const notFoundJson = (what = "Not found.") => appJson({ error: { code: "not-found", message: what } }, 404);
+
+/**
+ * A full address for something the portal writes relative to the school
+ * ("assets/x.pdf", "volunteer", "/logo.png"). Files bundled with the code are
+ * served at their plain address; everything else lives under /s/<code>/.
+ */
+export function appUrl(u: string, origin: string, slug: string): string {
+  const h = u.trim();
+  if (!h) return "";
+  if (/^(https?:|mailto:|tel:)/i.test(h)) return h;
+  if (h.startsWith("//")) return `https:${h}`;
+  if (h.startsWith("/s/")) return `${origin}${h}`;
+  const local = h.replace(/^\/+/, "");
+  let file = local.split(/[?#]/)[0];
+  try {
+    file = decodeURIComponent(file);
+  } catch {}
+  return BUNDLED.has(file) ? `${origin}/${local}` : `${origin}/s/${slug}/${local}`;
+}
+
+/**
+ * A link of the school as the app needs it: a full address, and for an
+ * uploaded document ("doc/12") its id, because the app opens those through
+ * /api/app/v1/documents/<id> (a signed, short-lived link to the file).
+ */
+export type AppLink = { url: string; documentId?: number; external: boolean };
+export function appLink(href: string, origin: string, slug: string): AppLink {
+  const doc = /^\/?(?:s\/[a-z0-9-]+\/)?doc\/(\d+)$/.exec(href.trim());
+  if (doc) return { url: `${origin}/s/${slug}/doc/${doc[1]}`, documentId: Number(doc[1]), external: false };
+  const url = appUrl(href, origin, slug);
+  return { url, external: !url.startsWith(`${origin}/`) };
 }

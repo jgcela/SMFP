@@ -63,6 +63,9 @@ async function schoolStatus(slug: string): Promise<string | null | undefined> {
 
 const notFound = () => new NextResponse("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
+const appAnswer = (status: number, code: string, message: string) =>
+  NextResponse.json({ error: { code, message } }, { status, headers: { "Cache-Control": "private, no-store" } });
+
 function schoolFromReferer(req: NextRequest) {
   const ref = req.headers.get("referer");
   if (!ref) return null;
@@ -86,7 +89,7 @@ export async function proxy(req: NextRequest) {
   if (path.startsWith("/platform")) headers.set("x-portal-area", "platform");
   else headers.delete("x-portal-area");
 
-  if (path.startsWith("/platform") || path.startsWith("/_next/") || path === "/api/health" || SITE.has(path)) return pass();
+  if (path.startsWith("/platform") || path.startsWith("/_next/") || path === "/api/health" || path === "/api/app/v1/version" || SITE.has(path)) return pass();
   if (path === "/suspended") return notFound();
 
   const m = /^\/s\/([^/]+)(\/.*)?$/.exec(path);
@@ -95,7 +98,10 @@ export async function proxy(req: NextRequest) {
     const rest = m[2] ?? "";
     if (!SLUG.test(slug)) return notFound();
     const status = await schoolStatus(slug);
-    if (status === null) return notFound();
+    // The phone apps get their answers as JSON, also when the school code is wrong.
+    const forApp = rest.startsWith("/api/app/");
+    if (status === null) return forApp ? appAnswer(404, "not-found", "There is no school with this code.") : notFound();
+    if (status === "suspended" && forApp) return appAnswer(403, "suspended", "This school's portal is not available right now.");
     // The home page ends in "/", so the relative links of the page (and of the
     // school's data) stay inside the school's address.
     if (rest === "") return NextResponse.redirect(new URL(`/s/${slug}/${url.search}`, req.url), 308);
