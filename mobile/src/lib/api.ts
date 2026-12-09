@@ -2,8 +2,10 @@
 // Every call after choosing a school goes to /s/<code>/api/app/v1/...; signed-in
 // calls carry the session token as "Authorization: Bearer <token>".
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
-export const SERVER = (process.env.EXPO_PUBLIC_API_URL ?? 'https://smfp.vercel.app').replace(/\/+$/, '');
+// The web version is served by the portal itself (/app), so it calls the same site.
+export const SERVER = (process.env.EXPO_PUBLIC_API_URL || (Platform.OS === 'web' ? '' : 'https://smfp.vercel.app')).replace(/\/+$/, '');
 
 export const APP_VERSION: string = Constants.expoConfig?.version ?? '1.0.0';
 
