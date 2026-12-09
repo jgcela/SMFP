@@ -21,7 +21,7 @@ const check = (name: string, ok: boolean, extra = "") => {
 
 async function user(email: string, name: string, password: string) {
   const ctx = await auth().$context;
-  const u = await ctx.internalAdapter.createUser({ name, email, emailVerified: true });
+  const u = await ctx.internalAdapter.createUser({ name, email, emailVerified: true }, { method: "email-password" });
   await ctx.internalAdapter.createAccount({ userId: u.id, providerId: "credential", accountId: u.id, password: await ctx.password.hash(password) });
   return u.id;
 }
