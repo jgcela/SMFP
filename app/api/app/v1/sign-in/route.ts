@@ -1,9 +1,10 @@
 // POST /s/<code>/api/app/v1/sign-in  {"email": "...", "password": "..."}
 // Answers {"token": "..."}: the app keeps it in the phone's secure storage and
-// sends it as "Authorization: Bearer <token>". Same checks as the website's
+// sends it as "Authorization: Bearer <token>". The session lasts 30 days since
+// last use (lib/app-api.ts). Same checks as the website's
 // family sign-in (lib/family-signin.ts): a family that is not approved gets no session.
 import { headers } from "next/headers";
-import { appError, appJson, readJson } from "../../../../../lib/app-api";
+import { appError, appJson, makeAppSession, readJson } from "../../../../../lib/app-api";
 import { auth } from "../../../../../lib/auth";
 import { checkFamilyPassword, ipOf } from "../../../../../lib/family-signin";
 import { schoolSlug } from "../../../../../lib/portal";
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
     token = null;
   }
   if (!token) return appJson({ error: { code: "server", message: "You could not be signed in. Try again in a moment." } }, 500);
+  await makeAppSession(token);
   const f = check.family;
   return appJson({ token, family: { id: f.id, name: f.name, email: f.email } });
 }

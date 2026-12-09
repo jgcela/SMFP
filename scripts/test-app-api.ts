@@ -63,6 +63,18 @@ async function main() {
   check("me: school colours and short name", me.school?.colors?.ink === "#102A43" && me.school?.shortName === "Alpha");
   check("me: private, never cached", (r.headers.get("cache-control") ?? "").includes("no-store"));
 
+  const days = async () => (await sql<{ d: number }[]>`select extract(epoch from expires_at - now()) / 86400 as d from auth_session where token = ${token.split(".")[0]}`)[0]?.d ?? 0;
+  let d = await days();
+  check("app session lasts 30 days", d > 29.9 && d <= 30, String(d));
+  await sql`update auth_session set expires_at = now() + interval '20 days' where token = ${token.split(".")[0]}`;
+  await get("/s/alpha/api/app/v1/me", token);
+  d = await days();
+  check("using the app moves the 30 days forward again", d > 29.9, String(d));
+  await sql`update auth_session set expires_at = now() + interval '29 days 12 hours' where token = ${token.split(".")[0]}`;
+  await get("/s/alpha/api/app/v1/me", token);
+  d = await days();
+  check("not extended more than once a day", d < 29.6, String(d));
+
   r = await get("/s/beta/api/app/v1/me", token);
   check("the same token at another school's address gets nothing (403)", r.status === 403, String(r.status));
   r = await get("/s/alpha/api/app/v1/me");
@@ -102,6 +114,13 @@ async function main() {
   for (let i = 0; i < 8; i++) await post("/s/alpha/api/app/v1/sign-in", { email: "brute@example.com", password: "nope-nope-nope" }, { "x-forwarded-for": "198.51.100.9" });
   r = await post("/s/alpha/api/app/v1/sign-in", { email: "brute@example.com", password: "nope-nope-nope" }, { "x-forwarded-for": "198.51.100.9" });
   check("after 8 failures: 429", r.status === 429, String(r.status));
+
+  // A website session (12 hours) used against the app API is never stretched to 30 days.
+  const web = await auth().api.signInEmail({ body: { email: "ok@example.com", password: pw }, headers: new Headers({ host: "localhost:3100" }), returnHeaders: true });
+  const webToken = web.headers.get("set-auth-token")!;
+  r = await get("/s/alpha/api/app/v1/me", webToken);
+  const [{ h }] = await sql<{ h: number }[]>`select extract(epoch from expires_at - now()) / 3600 as h from auth_session where token = ${webToken.split(".")[0]}`;
+  check("a 12-hour website session is not extended by the app API", r.status === 200 && h <= 12, `${r.status} ${h}`);
 
   // The website's family pages still answer (the cookie sign-in is untouched).
   r = await get("/s/alpha/family");
