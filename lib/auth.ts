@@ -1,10 +1,11 @@
-// Sign-in for school staff (Better Auth, email + password).
+// Sign-in for school staff and families (Better Auth, email + password).
 // Users live in our own "portal" database (tables auth_*). Authentication only
 // says WHO the person is; what they may edit comes from school_staff (see
 // lib/staff.ts). There is no public sign-up: accounts are created by us and
 // the person chooses their password through a one-time link.
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { bearer } from "better-auth/plugins";
 import { Pool } from "pg";
 
 const ts = { createdAt: "created_at", updatedAt: "updated_at" };
@@ -39,7 +40,10 @@ function createAuth() {
     },
     verification: { modelName: "auth_verification", fields: { expiresAt: "expires_at", ...ts } },
     advanced: { cookiePrefix: "portal", useSecureCookies: process.env.NODE_ENV === "production" },
-    plugins: [nextCookies()],
+    // bearer: the phone apps (step "Apps") send the session as
+    // "Authorization: Bearer <token>" instead of a cookie. Only the signed
+    // token the server handed out is accepted (requireSignature).
+    plugins: [bearer({ requireSignature: true }), nextCookies()],
   });
 }
 

@@ -6,17 +6,17 @@ import { redirect } from "next/navigation";
 import { auth } from "../../lib/auth";
 import { mailSchool, sendSchoolMail } from "../../lib/emails";
 import { db } from "../../lib/db";
-import { familyOfUser, normalizeCode, STATUS_MESSAGE } from "../../lib/family";
+import { normalizeCode, STATUS_MESSAGE } from "../../lib/family";
+import { checkFamilyPassword, ipOf } from "../../lib/family-signin";
 import { schoolBase, schoolPath, schoolSlug } from "../../lib/portal";
-import { clearFailures, recordFailure, tooManyFailures } from "../../lib/staff";
+import { recordFailure, tooManyFailures } from "../../lib/staff";
 
 export type FamilyFormState = { error?: string; field?: string; done?: "pending" | "status"; message?: string } | undefined;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
 async function clientIp() {
-  const h = await headers();
-  return (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
+  return ipOf(await headers());
 }
 
 export async function registerFamily(_prev: FamilyFormState, fd: FormData): Promise<FamilyFormState> {
@@ -70,23 +70,9 @@ export async function registerFamily(_prev: FamilyFormState, fd: FormData): Prom
 export async function familySignIn(_prev: FamilyFormState, fd: FormData): Promise<FamilyFormState> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase().slice(0, 200);
   const password = String(fd.get("password") ?? "").slice(0, 200);
-  if (!email || !password) return { error: "Enter your email and password." };
-  const keys = [`email:${email}`, `ip:${await clientIp()}`];
-  for (const k of keys) if (await tooManyFailures(k)) return { error: "Too many attempts. Wait 15 minutes and try again." };
-
   // Check the password and the family's status BEFORE creating a session.
-  const ctx = await auth().$context;
-  const found = await ctx.internalAdapter.findUserByEmail(email, { includeAccounts: true });
-  const hash = found?.accounts.find((a) => a.providerId === "credential")?.password;
-  const ok = hash ? await ctx.password.verify({ hash, password }) : false;
-  if (!found || !ok) {
-    for (const k of keys) await recordFailure(k);
-    return { error: "Email or password is incorrect." };
-  }
-  await clearFailures(keys[0]);
-  const family = await familyOfUser(found.user.id);
-  if (!family) return { error: "This account is not a family account of this school. Staff sign in at /admin." };
-  if (family.status !== "approved") return { done: "status", message: STATUS_MESSAGE[family.status] };
+  const check = await checkFamilyPassword(email, password, await clientIp());
+  if (!check.ok) return check.reason === "status" ? { done: "status", message: check.error } : { error: check.error };
 
   try {
     await auth().api.signInEmail({ body: { email, password }, headers: await headers() });
