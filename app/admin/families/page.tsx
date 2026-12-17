@@ -5,6 +5,9 @@ import { AdminTop } from "../chrome";
 import { FamiliesManager, type FamilyRow } from "./manager";
 import { schoolPath } from "../../../lib/portal";
 import { requirePanelModule } from "../../../lib/years";
+import { SOURCE_LABEL, type SourceSetting } from "../../../lib/sis/index";
+import { describeSync, type SyncSummary } from "../../../lib/sis/sync";
+import { DataSourceCard, type LastSync } from "./data-source";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Families" };
@@ -13,7 +16,7 @@ export default async function FamiliesPage() {
   await requirePanelModule("families");
   const { staff } = await currentStaff();
   if (!staff) redirect(await schoolPath("/admin"));
-  const [families, [school]] = await Promise.all([
+  const [families, [school], [last]] = await Promise.all([
     db()<FamilyRow[]>`
       select f.id, f.name, f.status,
         coalesce((select string_agg(u.email, ', ' order by fu.created_at) from family_users fu join auth_user u on u.id = fu.user_id where fu.family_id = f.id), '') as email,
@@ -30,13 +33,23 @@ export default async function FamiliesPage() {
       from families f
       where f.school_id = ${staff.schoolId}
       order by f.created_at desc, f.id desc`,
-    db()<{ family_code: string | null }[]>`select family_code from schools where id = ${staff.schoolId}`,
+    db()<{ family_code: string | null; sis_source: SourceSetting; is_demo: boolean }[]>`
+      select family_code, sis_source, is_demo from schools where id = ${staff.schoolId}`,
+    db()<{ created_at: Date; created_by: string; summary: SyncSummary | Record<string, never>; error: string }[]>`
+      select created_at, created_by, summary, error from sis_syncs where school_id = ${staff.schoolId} order by created_at desc, id desc limit 1`,
   ]);
+  const lastSync: LastSync = last ? {
+    at: last.created_at.toISOString(), by: last.created_by, error: last.error,
+    text: last.error || !("families" in last.summary) ? "" : describeSync(last.summary as SyncSummary),
+  } : null;
   return (
     <>
       <AdminTop signedIn section="families" />
       <main id="main" className="adm-main">
         <FamiliesManager families={[...families]} code={school?.family_code ?? ""} />
+        {school && school.sis_source !== "none" && (
+          <DataSourceCard source={SOURCE_LABEL[school.sis_source]} demo={school.is_demo} last={lastSync} />
+        )}
       </main>
     </>
   );
