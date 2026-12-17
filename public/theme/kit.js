@@ -35,7 +35,7 @@
       if (!els.length) return;
       els.forEach((e) => seen.add(e));
       if (reduce) return;
-      const { y = 28, blur = 6, scale = 1, delay = 0.06 } = opts;
+      const { y = 16, delay = 0.06 } = opts;
       els.forEach((e) => { e.style.opacity = "0"; });
       // Watch each element (a tall parent may never be 5% visible on a phone);
       // the ones that enter together animate one after another.
@@ -43,9 +43,9 @@
       const flush = () => {
         const list = batch; batch = []; raf = 0;
         animate(list,
-          { opacity: [0, 1], y: [y, 0], scale: [scale, 1], filter: [`blur(${blur}px)`, "blur(0px)"] },
-          { duration: 0.7, delay: stagger(delay), ease }
-        ).then(() => list.forEach((e) => { e.style.filter = ""; e.style.transform = ""; }));
+          { opacity: [0, 1], y: [y, 0] },
+          { duration: 0.5, delay: stagger(delay), ease }
+        ).then(() => list.forEach((e) => { e.style.transform = ""; }));
       };
       inView(els, (el) => {
         batch.push(el);
@@ -53,21 +53,14 @@
       }, { amount: "some", margin: "0px 0px -6% 0px" });
     }
 
+    // One entrance only: the hero bento (or the panel title) on load. Content
+    // further down (documents, calendar, contact) is visible at once, so it is
+    // never blank while scrolling, printing or searching the page.
     const PUBLIC_GROUPS = [
-      [".sec-head", { y: 40 }],
-      ["#wk1 > li, #wk2 > li", { y: 18, delay: 0.05 }],
-      ["#most > li", { y: 40, scale: 0.94, delay: 0.07 }],
-      ["#cats > .cat", { y: 50, delay: 0.08 }],
-      ["#upcoming-months > *", { y: 30, delay: 0.05 }],
-      [".rows > li", { y: 16, blur: 0, delay: 0.03 }],
-      [".contact-grid > *", { y: 30, delay: 0.08 }],
-      [".card, .step, .staff, .note", { y: 36, delay: 0.07 }],
-      [".hero-sub, .week-panel, .kit-next", { y: 30, scale: 0.97, delay: 0.1 }],
+      [".hero-sub, .week-panel, .kit-next", { y: 12, delay: 0.08 }],
     ];
     const PANEL_GROUPS = [
-      [".sp-head", { y: 24 }],
-      [".adm-main .adm-card, .adm-main .sp-row, .adm-main .sp-pv", { y: 30, delay: 0.07 }],
-      [".sp-ev, .adm-doc, .rq, .sp-person, .adm-table tbody tr", { y: 14, blur: 0, delay: 0.03 }],
+      [".sp-head", { y: 12 }],
     ];
     function scan() {
       (isPanel() ? PANEL_GROUPS : PUBLIC_GROUPS).forEach(([sel, o]) => reveal($$(sel), o));
@@ -82,8 +75,8 @@
       h.setAttribute("aria-label", text);
       h.innerHTML = text.split(/(\s+)/).map((w) => /^\s+$/.test(w) ? w
         : `<span class="kit-w" aria-hidden="true"><span class="kit-wi">${w.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</span></span>`).join("");
-      animate($$(".kit-wi", h), { y: ["110%", "0%"], rotate: [6, 0], opacity: [0, 1] },
-        { duration: 0.9, delay: stagger(0.08, { startDelay: 0.1 }), ease });
+      animate($$(".kit-wi", h), { y: ["100%", "0%"], opacity: [0, 1] },
+        { duration: 0.6, delay: stagger(0.06, { startDelay: 0.05 }), ease });
     }
 
     /* ---------- 3. Count-ups for numbers (60fps: Counter, Ticker) ---------- */
@@ -98,48 +91,13 @@
       });
     }
 
-    /* ---------- 4. Magnetic buttons and tilt cards (pointer only) ---------- */
-    function magnetic(el, strength = 0.25) {
-      if (!finePointer || reduce || el.dataset.kitMag) return;
-      el.dataset.kitMag = "1";
-      el.addEventListener("pointermove", (e) => {
-        const r = el.getBoundingClientRect();
-        const x = (e.clientX - r.left - r.width / 2) * strength;
-        const y = (e.clientY - r.top - r.height / 2) * strength;
-        animate(el, { x, y }, { type: spring, stiffness: 300, damping: 20 });
-      });
-      el.addEventListener("pointerleave", () => animate(el, { x: 0, y: 0 }, { type: spring, stiffness: 200, damping: 12 }));
-    }
-    function tilt(el, max = 8) {
-      if (!finePointer || reduce || el.dataset.kitTilt) return;
-      el.dataset.kitTilt = "1";
-      el.addEventListener("pointermove", (e) => {
-        const r = el.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
-        el.style.setProperty("--mx", `${px * 100}%`);
-        el.style.setProperty("--my", `${py * 100}%`);
-        animate(el, { rotateX: (0.5 - py) * max, rotateY: (px - 0.5) * max, scale: 1.02 }, { type: spring, stiffness: 260, damping: 22 });
-      });
-      el.addEventListener("pointerleave", () => animate(el, { rotateX: 0, rotateY: 0, scale: 1 }, { type: spring, stiffness: 200, damping: 16 }));
-    }
-    // Cursor-following light on surfaces (CSS reads --mx/--my).
-    function spotlight(el) {
-      if (!finePointer || el.dataset.kitSpot) return;
-      el.dataset.kitSpot = "1";
-      el.addEventListener("pointermove", (e) => {
-        const r = el.getBoundingClientRect();
-        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        el.style.setProperty("--my", `${e.clientY - r.top}px`);
-      });
-    }
-
     /* ---------- 5. Press feedback on every button (60fps: Tap, Spring Physics) ---------- */
     if (!reduce) {
       document.addEventListener("pointerdown", (e) => {
         const b = e.target.closest(".btn, .chip-link, .fchip, .seg button, .sp-edit, .sp-more, .main-nav a, .most a, .ctile");
         if (!b) return;
-        animate(b, { scale: 0.95 }, { duration: 0.1 });
-        const up = () => { animate(b, { scale: 1 }, { type: spring, stiffness: 500, damping: 14 }); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+        animate(b, { scale: 0.97 }, { duration: 0.1 });
+        const up = () => { animate(b, { scale: 1 }, { duration: 0.15, ease }); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
         addEventListener("pointerup", up); addEventListener("pointercancel", up);
       });
     }
@@ -289,14 +247,9 @@
     function decorate() {
       if (isPanel()) {
         kinetic($(".sp-head h1"));
-        $$(".sp .btn--gold, .sp .btn--primary").forEach((b) => magnetic(b, 0.18));
-        $$(".sp .adm-card").forEach(spotlight);
       } else {
         kinetic($("#hero-title") || $(".page-hero h1") || $(".hb-head h1"));
         $$(".site-footer h2, #contact-title").forEach((h) => h.classList.add("kit-big"));
-        $$(".btn--gold, .btn-facts, .ctile").forEach((b) => magnetic(b, 0.2));
-        $$("#most > li > a").forEach((a) => tilt(a, 10));
-        $$(".cat, .week-panel, .hero-sub, .kit-next, .card, .step, .staff").forEach(spotlight);
         $$(".cat-top .caption").forEach(countUp);
         countUp($("#docs-intro"));
         dock();
