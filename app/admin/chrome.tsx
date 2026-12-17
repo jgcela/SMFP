@@ -92,6 +92,7 @@ export async function AdminTop({ signedIn, section, area = "staff", familyPage =
         <div className="sp-brand">
           <Brand name={shortName} markUrl={markUrl} sub="Staff portal" />
         </div>
+        <div className="sp-card">
         {signedIn && year && <YearPicker current={year.id} years={(await listYears(school.id)).map((y) => ({ id: y.id, label: `${y.label} · ${y.status === "preparing" ? "Preparing" : STATUS_LABEL[y.status]}` }))} />}
         <SideNav menuIcon={<Icon name="menu" />} closeIcon={<Icon name="close" />}>
           <nav aria-label="Sections">
@@ -127,6 +128,7 @@ export async function AdminTop({ signedIn, section, area = "staff", familyPage =
             )}
           </div>
         </SideNav>
+        </div>
       </aside>
       {signedIn && year && year.status !== "active" && <YearBar label={year.label} status={year.status} base={base} />}
     </>
@@ -165,6 +167,7 @@ function FamilySide({ shortName, markUrl, page, base, modules }: { shortName: st
         <div className="sp-brand">
           <Brand name={shortName} markUrl={markUrl} sub="Family portal" />
         </div>
+        <div className="sp-card">
         <SideNav menuIcon={<Icon name="menu" />} closeIcon={<Icon name="close" />}>
           <nav aria-label="Family">
             {FAMILY.map((g) => ({ ...g, items: g.items.filter((it) => !it.module || modules.includes(it.module)) })).map((g) => (
@@ -192,6 +195,7 @@ function FamilySide({ shortName, markUrl, page, base, modules }: { shortName: st
             </form>
           </div>
         </SideNav>
+        </div>
       </aside>
     </>
   );

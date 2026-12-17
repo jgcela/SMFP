@@ -214,7 +214,8 @@
 
     /* ---------- 10. Panels: sliding pill under the current section ---------- */
     function panelPill() {
-      const side = $(".sp-side");
+      // The pill lives in the box that holds the sections (.sp-card), which scrolls on its own.
+      const side = $(".sp-side .sp-card") || $(".sp-side");
       if (!side) return;
       let pill = $(".kit-pill", side);
       if (!pill) { pill = document.createElement("span"); pill.className = "kit-pill"; pill.setAttribute("aria-hidden", "true"); side.appendChild(pill); }
