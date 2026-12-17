@@ -30,6 +30,7 @@ export function PlatformSide({ page, email }: { page?: Page; email: string }) {
       <a className="sp-skip" href="#main">Skip to content</a>
       <aside className="sp-side">
         <div className="sp-brand"><Brand sub="Super Admin" /></div>
+        <div className="sp-card">
         <SideNav menuIcon={<Icon name="menu" />} closeIcon={<Icon name="close" />}>
           <nav aria-label="FAMITENLY">
             <div className="sp-group">
@@ -50,6 +51,7 @@ export function PlatformSide({ page, email }: { page?: Page; email: string }) {
             </form>
           </div>
         </SideNav>
+        </div>
       </aside>
     </>
   );
