@@ -137,6 +137,16 @@ export async function AdminTop({ signedIn, section, area = "staff", familyPage =
 
 // "My family": the same frame, with the parts of the page and the families-only pages.
 const FAMILY: { label: string; items: { icon: Parameters<typeof Icon>[0]["name"]; href: string; label: string; page?: "overview" | "settings"; module?: string }[] }[] = [
+  // The family portal's own pages, as in the side menu of the public pages (lib/app-shell.ts).
+  {
+    label: "Family portal",
+    items: [
+      { icon: "home", href: "/", label: "Home" },
+      { icon: "calendar", href: "/calendar", label: "Calendar" },
+      { icon: "documents", href: "/documents", label: "Documents" },
+      { icon: "sign", href: "/to-sign", label: "To sign" },
+    ],
+  },
   {
     label: "My family",
     items: [
@@ -149,14 +159,22 @@ const FAMILY: { label: string; items: { icon: Parameters<typeof Icon>[0]["name"]
     ],
   },
   {
-    label: "School",
+    label: "Get involved",
     items: [
-      { icon: "portal", href: "/", label: "Parent portal" },
       { icon: "volunteer", href: "/volunteer", label: "Volunteer", module: "volunteer" },
       { icon: "staff-favorites", href: "/staff-favorites", label: "Staff favorites", module: "staff_favorites" },
       { icon: "wishlists", href: "/wishlists", label: "Wishlists", module: "wishlists" },
     ],
   },
+];
+
+// The phone's tab bar, the same as on the public pages (lib/app-shell.ts; styles in spotlight.css).
+const TABS: { icon: Parameters<typeof Icon>[0]["name"]; href: string; label: string; current?: boolean }[] = [
+  { icon: "home", href: "/", label: "Home" },
+  { icon: "calendar", href: "/calendar", label: "Calendar" },
+  { icon: "documents", href: "/documents", label: "Documents" },
+  { icon: "sign", href: "/to-sign", label: "To sign" },
+  { icon: "family", href: "/family", label: "My family", current: true },
 ];
 
 function FamilySide({ shortName, markUrl, page, base, modules }: { shortName: string; markUrl: string; page: "overview" | "settings"; base: string; modules: string[] }) {
@@ -197,6 +215,14 @@ function FamilySide({ shortName, markUrl, page, base, modules }: { shortName: st
         </SideNav>
         </div>
       </aside>
+      <nav className="ap-tabs" aria-label="Family portal">
+        {TABS.map((t) => (
+          <a key={t.href} href={`${base}${t.href}`} aria-current={t.current ? "page" : undefined}>
+            <Icon name={t.icon} className="ap-ic" />
+            <span>{t.label}</span>
+          </a>
+        ))}
+      </nav>
     </>
   );
 }

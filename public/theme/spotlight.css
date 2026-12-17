@@ -340,5 +340,60 @@ html[data-theme="spotlight"]{
     & .sp .adm-main{padding:20px 14px 72px}
   }
 }
+/* ================= Family portal as an app (2026-12-17) =================
+   lib/app-shell.ts writes a side menu (computer) and a tab bar (phone) into every
+   public page of a school; they replace the old dock. Home, Calendar and
+   Documents are one page: body[data-view] says which part is shown. */
+html[data-theme="spotlight"]{
+  & .ap-side,& .ap-tabs{display:none}
+  & body:has(.ap-side) .main-nav,& body:has(.ap-side) .site-header.nav-collapsed .main-nav{display:none!important}
+  & .ap-ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+  /* Which part of the shared page each view shows */
+  & body[data-view="home"] :is(#documents,#calendar){display:none}
+  & body[data-view="calendar"] :is(#top,#documents,.site-footer),
+  & body[data-view="documents"] :is(#top,#calendar,.site-footer){display:none}
+  & body:is([data-view="calendar"],[data-view="documents"]) #main>section{margin-top:0;padding-top:24px}
+  & body:has(.ap-tabs) .quick-nav{display:none}
+
+  /* "To sign" (and any other empty page) */
+  & .ap-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;max-width:520px;margin:24px auto;padding:40px 28px;
+    background:#fff;border-radius:var(--hs-r);box-shadow:0 1px 2px rgba(14,22,38,.04),0 8px 24px -16px rgba(14,22,38,.16)}
+  & .ap-empty svg{width:44px;height:44px;padding:10px;border-radius:14px;background:var(--hs-bg);fill:none;stroke:var(--navy);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;box-sizing:border-box}
+  & .ap-empty h2{font:600 24px/1.2 var(--hs-display);letter-spacing:-.02em;margin:0}
+  & .ap-empty p{color:var(--hs-muted);margin:0}
+  & body:has(.ap-empty) :is(.hb-crumbs,.hb-top){display:none}
+
+  @media (min-width:1061px){
+    & body:has(.ap-side){padding-left:264px;padding-bottom:40px}
+    & body:has(.ap-side) .site-header .logo{display:none}
+    & .ap-side{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:264px;box-sizing:border-box;padding:18px 14px;
+      background:#F7F5EF;border-right:1px solid var(--hs-line);overflow-y:auto;z-index:60;font-family:var(--hs-body)}
+    & .ap-brand{display:block;padding:4px 10px 14px}
+    & .ap-brand img{height:60px;width:auto;max-width:100%;object-fit:contain;display:block}
+    & .ap-fam{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px;border-radius:16px;background:#fff;color:var(--hs-ink);text-decoration:none;
+      box-shadow:0 1px 2px rgba(14,22,38,.04),0 8px 24px -16px rgba(14,22,38,.16)}
+    & .ap-fam .ap-ic{width:34px;height:34px;padding:7px;box-sizing:border-box;border-radius:50%;background:var(--gold);color:var(--hs-ink)}
+    & .ap-fam b{display:block;font:600 14px/18px var(--hs-body)}
+    & .ap-fam small{display:block;font:400 12px/16px var(--hs-body);color:var(--hs-muted)}
+    & .ap-nav{display:flex;flex-direction:column;gap:2px}
+    & .ap-nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:#2A3343;font:500 15px/20px var(--hs-body);text-decoration:none;transition:background .15s}
+    & .ap-nav a:hover{background:rgba(14,22,38,.05)}
+    & .ap-nav a[aria-current="page"],& .ap-nav a[aria-current="page"]:hover{background:var(--navy);color:#fff!important}
+    & body:has(.ap-side) .bar>.wrap{justify-content:flex-end;padding-right:24px}
+    & .ap-nav a:focus-visible,& .ap-fam:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+    & .ap-h{font:600 12px/16px var(--hs-body);color:var(--hs-muted);padding:16px 12px 6px;margin:0}
+    & .ap-nav a[data-ap="contact"]{margin-top:auto}
+  }
+  @media (max-width:1060px){
+    & body:has(.ap-tabs){padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+    & .ap-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:80;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+      padding:6px 2px;border-radius:22px;background:#fff;border:1px solid var(--hs-line);box-shadow:0 12px 32px -16px rgba(14,22,38,.3)}
+    & .ap-tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:16px;color:var(--hs-muted);font:500 11px/14px var(--hs-body);text-decoration:none;position:relative}
+    & .ap-tabs a[aria-current="page"]{color:var(--navy)!important;font-weight:700}
+    & .ap-tabs a[aria-current="page"] .ap-ic{stroke-width:2.4}
+    & .ap-tabs a:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+  }
+}
 @keyframes hs-out{to{opacity:0;transform:scale(.98)}}
 @keyframes hs-in{from{opacity:0;transform:translateY(8px)}}

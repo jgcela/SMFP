@@ -33,7 +33,7 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
 
-<header class="site-header on-navy">
+{{app.shell}}<header class="site-header on-navy">
 {{links.util}}  <div class="bar">
     <div class="wrap">
       <a class="logo" href="/"><img src="{{school.logo_url}}" alt="{{school.logo_alt}}" width="140" height="52"></a>
@@ -58,7 +58,7 @@
 {{page.side}}      <div class="hb-main">
         <article class="hb-paper prose" id="doc">
           <header class="hb-head">
-            <p class="hb-crumbs small"><a href="/#documents">Documents</a> <span aria-hidden="true">›</span> {{page.title}}</p>
+            <p class="hb-crumbs small"><a href="/documents">Documents</a> <span aria-hidden="true">›</span> {{page.title}}</p>
             <h1 id="page-title">{{page.title}}</h1>
 {{page.lead}}          </header>
 {{page.body}}
@@ -84,6 +84,6 @@
 </footer>
 <script src="/page.js"></script>
 <script src="/new-tab.js"></script>
-<script src="/header.js"></script>
+<script src="/header.js?v=20261217"></script>
 </body>
 </html>
