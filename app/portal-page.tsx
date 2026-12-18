@@ -34,7 +34,7 @@ export async function PortalPage({ view }: { view: AppPage }) {
       {/* eslint-disable-next-line @next/next/no-sync-scripts */}
       <script src="/new-tab.js" />
       {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-      <script src="/header.js?v=20261217" />
+      <script src="/header.js?v=20261218" />
     </body>
   );
 }

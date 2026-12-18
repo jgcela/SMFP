@@ -111,3 +111,23 @@ window.portalMe = function (base) {
     })
     .catch(function () {});
 })();
+
+// Side menu on a computer: it stops on top of the footer instead of running over it.
+// While the footer is in view the menu ends where it starts (--ap-lift, used by spotlight.css);
+// it tucks 32px behind the footer's rounded top so no gap shows at the corner.
+(function () {
+  var side = document.querySelector('.ap-side');
+  var foot = document.querySelector('.site-footer');
+  if (!side || !foot) return;
+  var queued = false;
+  function place() {
+    queued = false;
+    var top = foot.getBoundingClientRect().top;
+    var lift = foot.offsetParent === null ? 0 : Math.max(0, window.innerHeight - top - 32);
+    side.style.setProperty('--ap-lift', lift + 'px');
+  }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(place); } }
+  window.addEventListener('scroll', ask, { passive: true });
+  window.addEventListener('resize', ask);
+  place();
+})();
