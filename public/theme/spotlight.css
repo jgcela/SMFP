@@ -367,6 +367,8 @@ html[data-theme="spotlight"]{
   @media (min-width:1061px){
     & body:has(.ap-side){padding-left:264px;padding-bottom:40px}
     & body:has(.ap-side) .site-header .logo{display:none}
+    /* The content starts next to the menu instead of being centred in what is left of the window */
+    & body:has(.ap-side) .wrap{max-width:1400px;margin-left:0;margin-right:auto;padding-left:40px;padding-right:40px}
     & .ap-side{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:264px;box-sizing:border-box;padding:18px 14px;
       background:#F7F5EF;border-right:1px solid var(--hs-line);overflow-y:auto;z-index:60;font-family:var(--hs-body)}
     & .ap-brand{display:block;padding:4px 10px 14px}
