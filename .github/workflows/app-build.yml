@@ -1,0 +1,78 @@
+# Builds the phone app (mobile/) in Expo's cloud (EAS Build).
+# Needs the repository secret EXPO_TOKEN (an access token of the Expo account
+# that owns the app). Runs by hand (Actions > Build the phone app > Run workflow)
+# and on pushes to working branches that change mobile/.
+name: Build the phone app
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "android, ios or all"
+        default: android
+        required: true
+      profile:
+        description: "preview (to install by link) or production (for the stores)"
+        default: preview
+        required: true
+  push:
+    branches: ["claude/**"]
+    paths: ["mobile/**", ".github/workflows/app-build.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Check that the Expo token is set
+        working-directory: .
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::warning::EXPO_TOKEN is not set in the repository secrets. Nothing to build yet."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+      - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: expo/expo-github-action@v8
+        if: env.SKIP != '1'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install
+        if: env.SKIP != '1'
+        run: npm ci
+      - name: Link the app to the Expo account (first time only)
+        if: env.SKIP != '1'
+        run: |
+          if ! grep -q '"projectId"' app.json; then
+            eas init --non-interactive --force
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app.json
+            git commit -m "App: link to the Expo project [skip ci]"
+            git push
+          fi
+      - name: Build
+        if: env.SKIP != '1'
+        run: |
+          eas build --platform "${{ inputs.platform || 'android' }}" --profile "${{ inputs.profile || 'preview' }}" --non-interactive --no-wait --json > build.json
+          cat build.json
+          echo "### Builds" >> "$GITHUB_STEP_SUMMARY"
+          node -e 'for (const b of require("./build.json")) console.log(`- ${b.platform}: ${b.project?.ownerAccount?.name ? `https://expo.dev/accounts/${b.project.ownerAccount.name}/projects/${b.project.slug}/builds/${b.id}` : b.id}`)' >> "$GITHUB_STEP_SUMMARY"

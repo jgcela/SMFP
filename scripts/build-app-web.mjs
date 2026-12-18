@@ -1,18 +1,20 @@
-// Builds the family app for the web (the Expo app in mobile/) and puts it in
-// Next's public/ folder, so the portal serves it at its root: families get the
-// same screens on the web, on a phone browser and in the iOS/Android app.
-// The school admin (/s/<school>/admin), sign-in and the API stay in Next.
-import { execSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
-import path from 'node:path';
+// Builds the web version of the phone app (mobile/) into public/app, so families
+// can try it at /app in any browser (also on an iPhone before the App Store).
+// Runs before each build (npm "prebuild"), before list-public.mjs. The app calls
+// the API of the same site, so no address is needed.
+import { execSync } from "node:child_process";
+import { existsSync, rmSync } from "node:fs";
+import path from "node:path";
 
-const root = path.resolve(import.meta.dirname, '..');
-const mobile = path.join(root, 'mobile');
-const out = path.join(root, 'public');
-const run = (cmd, cwd) => execSync(cmd, { stdio: 'inherit', cwd, env: { ...process.env, EXPO_PUBLIC_API_URL: '' } });
-
-if (!existsSync(path.join(mobile, 'node_modules'))) run('npm ci --no-audit --no-fund', mobile);
+const mobile = path.join(process.cwd(), "mobile");
+const out = path.join(process.cwd(), "public", "app");
+if (!existsSync(path.join(mobile, "package.json"))) {
+  console.log("build-app-web: no mobile/ folder, skipped");
+  process.exit(0);
+}
 rmSync(out, { recursive: true, force: true });
-run(`npx expo export -p web --output-dir "${out}"`, mobile);
-if (!existsSync(path.join(out, 'index.html'))) throw new Error('The app export did not produce public/index.html.');
-console.log('Family app exported to public/.');
+const env = { ...process.env, EXPO_OFFLINE: "1", CI: "1", NODE_ENV: "production" };
+delete env.EXPO_PUBLIC_API_URL;
+execSync("npm ci --no-audit --no-fund --include=dev", { cwd: mobile, stdio: "inherit", env });
+execSync(`npx expo export -p web --output-dir "${out}"`, { cwd: mobile, stdio: "inherit", env });
+console.log("build-app-web: public/app ready");

@@ -1,5 +1,5 @@
-import { TabStack } from '@/components/tab-stack';
+import { TabStack } from '@/ui/tab-stack';
 
 export default function Layout() {
-  return <TabStack rootTitle="Home" />;
+  return <TabStack title="Home" />;
 }

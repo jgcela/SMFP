@@ -41,9 +41,3 @@ example
 # generated native folders
 /ios
 /android
-
-# Secrets: never commit env files (this repo is public)
-.env
-.env.*
-!.env.example
-.vercel/

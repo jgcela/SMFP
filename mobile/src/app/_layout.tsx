@@ -1,67 +1,76 @@
+// Root of the app: the saved session, then one of three places. No school yet:
+// choose the school. School but not signed in: sign in. Otherwise: the tabs.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { ActivityIndicator, useColorScheme, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 
-import { ApiError } from '@/services/api';
-import { AppStateProvider, useAppState } from '@/state/app-state';
+import { APP_VERSION, request, versionAtLeast } from '@/lib/api';
+import { SessionProvider, useSession } from '@/lib/session';
+import { space, useColors } from '@/lib/theme';
+import { Text } from '@/ui/kit';
 
-function RootStack() {
-  const { auth } = useAppState();
-  const scheme = useColorScheme();
-  const signedIn = auth === 'signed_in';
-  // Wait for the saved session before choosing screens, so a reload keeps the page you were on.
-  if (auth === 'loading') {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: scheme === 'dark' ? '#000' : '#F2F2F7' }}>
-        <ActivityIndicator accessibilityLabel="Loading" />
-      </View>
-    );
-  }
+SplashScreen.preventAutoHideAsync();
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 60_000 } },
+});
+
+function UpdateNeeded() {
+  const c = useColors();
   return (
-    <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="welcome" />
-          <Stack.Screen name="sign-in" options={{ headerShown: true, title: 'Sign in', headerBackTitle: 'Back' }} />
-          <Stack.Screen name="two-step" options={{ headerShown: true, title: 'Two-step sign-in', headerBackTitle: 'Back' }} />
+    <View style={{ flex: 1, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.md }}>
+      <Text size="big" tone="ink" style={{ textAlign: 'center' }}>Please update the app</Text>
+      <Text tone="muted" style={{ textAlign: 'center' }}>This version no longer works with the school. Update it from the App Store or Google Play.</Text>
+    </View>
+  );
+}
+
+function Gate() {
+  const { ready, school, token } = useSession();
+  const c = useColors();
+  const [tooOld, setTooOld] = useState(false);
+
+  useEffect(() => {
+    request<{ minVersion: string }>('/api/app/v1/version')
+      .then((v) => setTooOld(!versionAtLeast(APP_VERSION, v.minVersion)))
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+  if (tooOld) return <UpdateNeeded />;
+  return (
+    <>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerTintColor: c.ink, contentStyle: { backgroundColor: c.page } }}>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Protected guard={!school}>
+          <Stack.Screen name="school" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="report-absence"
-            options={{ presentation: 'formSheet', sheetAllowedDetents: [0.9], sheetGrabberVisible: true, headerShown: false }}
-          />
-          <Stack.Screen
-            name="new-request"
-            options={{ presentation: 'formSheet', sheetAllowedDetents: [0.9], sheetGrabberVisible: true, headerShown: false }}
-          />
+        <Stack.Protected guard={!!school && !token}>
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!!school && !!token}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="absence" options={{ presentation: 'modal', title: 'Report an absence' }} />
+          <Stack.Screen name="request" options={{ presentation: 'modal', title: 'New request' }} />
         </Stack.Protected>
       </Stack>
-    </ThemeProvider>
+    </>
   );
 }
 
 export default function RootLayout() {
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60_000,
-            // Retry once on a network hiccup; never when signed out, refused or gone.
-            retry: (count, error) => !(error instanceof ApiError && error.kind !== 'network') && count < 1,
-          },
-        },
-      }),
-  );
   return (
-    <QueryClientProvider client={client}>
-      <AppStateProvider>
-        <RootStack />
-      </AppStateProvider>
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider>
+        <Gate />
+      </SessionProvider>
     </QueryClientProvider>
   );
 }
