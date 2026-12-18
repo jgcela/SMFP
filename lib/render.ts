@@ -4,6 +4,7 @@ import { opensInNewTabByDefault } from "./links";
 import publicFiles from "./public-files.json";
 import { mapsHref } from "./contact";
 import { absolutePaths } from "./page-html";
+import { appShell, type AppPage } from "./app-shell";
 import { portalColorsCss, readPanelTheme } from "./panel-theme";
 import type { ContactPerson, Link, School } from "./portal";
 import { staffAnchors, VISIBLE_FAVORITES, type StaffCard, type Team } from "./staff-favorites";
@@ -151,8 +152,15 @@ function schoolValues(school: School, links: Link[], people: ContactPerson[]) {
     "school.footer": esc(`${[school.name, place].filter(Boolean).join(", ")}. Parent Portal, school year ${school.school_year}.`),
     "family.button": school.modules?.includes("families") ? FAMILY_BUTTON : "",
     "facts.button": factsButton(links.find((l) => l.placement === "facts")),
+    "app.shell": shell(school, links, ""),
     ...contactParts(school, people),
   } as Record<string, string>;
+}
+
+// The side menu / tab bar of the family portal (lib/app-shell.ts), with the current page marked.
+function shell(school: School, links: Link[], active: string) {
+  const logo = headerLogo(school.logo_url);
+  return appShell(links, active, { name: school.name, logo: logo && !/^(https?:)?\/\//.test(logo) && !logo.startsWith("/") ? `/${logo}` : logo });
 }
 
 function fill(tpl: string, values: Record<string, string>) {
@@ -162,8 +170,10 @@ function fill(tpl: string, values: Record<string, string>) {
   });
 }
 
-export function renderPortal(school: School, links: Link[], people: ContactPerson[] = []) {
+/** The portal's own pages share one page: the view says which part is shown (home, calendar or documents). */
+export function renderPortal(school: School, links: Link[], people: ContactPerson[] = [], view: AppPage = "home") {
   const values = schoolValues(school, links, people);
+  values["app.shell"] = shell(school, links, view);
   // The full calendar as a PDF, when the school has one (step 10: it was fixed in the page).
   values["calendar.pdf"] = school.calendar_pdf_url
     ? `          <a class="pdf-link" href="${esc(school.calendar_pdf_url)}">${esc(school.calendar_pdf_label || "Full calendar (PDF)")}</a>\n`
@@ -181,6 +191,7 @@ export type PagePart = { title: string; summary: string; body: string; headings:
 // Header and footer of the portal's inner pages (text pages, Volunteer).
 function innerPageValues(school: School, links: Link[], people: ContactPerson[], current = "") {
   const values = schoolValues(school, links, people);
+  values["app.shell"] = shell(school, links, current);
   const logo = headerLogo(school.logo_url);
   values["school.logo_url"] = esc(logo && !/^(https?:)?\/\//.test(logo) && !logo.startsWith("/") ? `/${logo}` : logo);
   const top = links.filter((l) => l.placement === "top");
@@ -197,8 +208,9 @@ function innerPageValues(school: School, links: Link[], people: ContactPerson[],
   return values;
 }
 
-export function renderSchoolPage(school: School, links: Link[], people: ContactPerson[], page: PagePart) {
+export function renderSchoolPage(school: School, links: Link[], people: ContactPerson[], page: PagePart, active = "") {
   const values = innerPageValues(school, links, people);
+  if (active) values["app.shell"] = shell(school, links, active);
   const toc = page.headings >= 3;
   values["page.title"] = esc(page.title);
   values["page.summary"] = esc(page.summary);

@@ -5,7 +5,7 @@
 export const THEME = "spotlight";
 // Bump THEME_V whenever spotlight.css or kit.js changes, so browsers (Safari above all)
 // fetch the new file instead of reusing the one they kept.
-const THEME_V = "20261217b";
+const THEME_V = "20261218b";
 export const THEME_CSS = `/theme/spotlight.css?v=${THEME_V}`;
 export const THEME_JS = `/theme/kit.js?v=${THEME_V}`;
 

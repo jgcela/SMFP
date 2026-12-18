@@ -150,7 +150,9 @@
     function searchPalette() {
       const actions = $(".bar-actions");
       if (!actions || $(".kit-k")) return;
-      const form = $("#site-search");
+      // On Calendar and Documents the search box is on a hidden part of the page: the button opens it on Home.
+      const found = $("#site-search");
+      const form = found && found.offsetParent !== null ? found : null;
       const base = (location.pathname.match(/^\/s\/[^/]+/) || [""])[0];
       const btn = document.createElement(form ? "button" : "a");
       btn.className = "kit-k";

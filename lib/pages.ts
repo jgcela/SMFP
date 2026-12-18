@@ -7,7 +7,7 @@ import { renderSchoolPage } from "./render";
 
 export type PageCopy = { title: string; summary: string; html: string };
 
-const html = (body: string, status = 200) =>
+export const html = (body: string, status = 200) =>
   new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store" } });
 
 export async function pageResponse(copy: PageCopy, preview?: string) {
